@@ -1,0 +1,15 @@
+{
+  "v2fly": {
+    "tag": "20261130115121",
+    "sha256": "f271ad5f9782d1674f076b3675e2e9a7128a2e91ae9111e4103d97d706a432b2"
+  },
+  "groups": {
+    "direct": ["category-ru"],
+    "proxy": [
+      "epicgames", "steam", "riot", "faceit", "blizzard", "ea", "playstation", "xbox", "roblox",
+      "twitch", "youtube", "kick", "netflix", "disney", "hbo", "hulu", "primevideo", "apple-tvplus", "spotify",
+      "telegram", "discord", "signal", "instagram", "twitter", "github"
+    ],
+    "block": []
+  }
+}

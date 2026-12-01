@@ -1,0 +1,7 @@
+# Opt in by selecting this profile. Keep this list limited to ad/tracker endpoints.
+domain:doubleclick.net
+domain:googlesyndication.com
+full:google-analytics.com
+full:www.google-analytics.com
+full:ad.mail.ru
+full:alt-ad.mail.ru

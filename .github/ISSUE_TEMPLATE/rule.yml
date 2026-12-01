@@ -1,0 +1,27 @@
+name: Предложить правило / Suggest a rule
+description: Маршрут для публичного домена или CIDR
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Домен или CIDR
+      placeholder: example.org
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: Предлагаемый маршрут
+      options:
+        - Direct
+        - Proxy
+        - Block
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Как проверили
+      description: Укажите приложение, ожидаемое поведение, результаты проверки и публичный источник, если он есть. Удалите токены, полные URL с параметрами и персональные данные.
+    validations:
+      required: true

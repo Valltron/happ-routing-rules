@@ -1,0 +1,24 @@
+# Epic Games Launcher/EOS and asset delivery.
+domain:epicgames.com
+domain:epicgames.dev
+domain:epicgamescdn.com
+domain:unrealengine.com
+domain:fortnite.com
+full:epicgames-download1.akamaized.net
+full:js.hcaptcha.com
+
+# Predictable egress checks, even when upstream marks them Direct.
+domain:ipify.org
+domain:ifconfig.me
+domain:ip.sb
+domain:ipapi.is
+domain:iplocate.io
+full:checkip.amazonaws.com
+
+# Keep routing for these services independent of default fallback.
+domain:4pda.to
+domain:habr.com
+domain:habrastorage.org
+domain:escapefromtarkov.com
+domain:tarkov.com
+domain:crunchyroll.com

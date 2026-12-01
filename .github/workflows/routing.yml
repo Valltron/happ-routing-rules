@@ -1,0 +1,91 @@
+name: Routing rules
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Run unit tests and build
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -v -s tests
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          tag=v0.1.0
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
+          python3 build.py --release "$tag"
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Fetch and verify the Xray test binary
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 --max-time 90 -o "$RUNNER_TEMP/xray.zip" \
+            https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-64.zip
+          printf '%s  %s\n' b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82 \
+            "$RUNNER_TEMP/xray.zip" | sha256sum -c -
+          unzip -j "$RUNNER_TEMP/xray.zip" xray -d "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/xray"
+      - name: Load the generated assets in Xray
+        run: XRAY_LOCATION_ASSET="$PWD/dist" "$RUNNER_TEMP/xray" run -test -config dist/xray-test.json
+      - name: Review upstream updates
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          python3 build.py --out review --review-upstream | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ -d review/candidate ]]; then
+            (cd review/candidate && sha256sum -c SHA256SUMS)
+            XRAY_LOCATION_ASSET="$PWD/review/candidate" "$RUNNER_TEMP/xray" run -test \
+              -config review/candidate/xray-test.json
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: routing
+          path: |
+            dist/
+            !dist/xray-test.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && hashFiles('review/candidate/sources.json') != ''
+        with:
+          name: upstream-review
+          path: review/candidate/
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish the validated rules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          python3 build.py --release "$GITHUB_REF_NAME"
+          (cd dist && sha256sum -c SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            dist/{geosite.dat,geoip.dat,happ.json,happ-import.txt,direct.txt,proxy.txt,block.txt,report.json,SHA256SUMS,NOTICE}
