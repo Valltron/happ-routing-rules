@@ -88,4 +88,4 @@ jobs:
           python3 build.py --release "$GITHUB_REF_NAME"
           (cd dist && sha256sum -c SHA256SUMS)
           gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
-            dist/{geosite.dat,geoip.dat,happ.json,happ-import.txt,direct.txt,proxy.txt,block.txt,report.json,SHA256SUMS,NOTICE}
+            dist/{geosite.dat,geoip.dat,happ.json,happ-import.txt,direct.txt,proxy.txt,block.txt,report.json,SHA256SUMS,LICENSE,NOTICE}

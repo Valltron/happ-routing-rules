@@ -336,8 +336,9 @@ def build(config, lock, source_file, out, release, timestamp):
         "routing_checks": checks,
     })
     (out / "NOTICE").write_bytes((ROOT / "NOTICE").read_bytes())
+    (out / "LICENSE").write_bytes((ROOT / "LICENSE").read_bytes())
     names = ("geoip.dat", "geosite.dat", "happ.json", "happ-import.txt", "direct.txt",
-             "proxy.txt", "block.txt", "report.json", "NOTICE")
+             "proxy.txt", "block.txt", "report.json", "LICENSE", "NOTICE")
     (out / "SHA256SUMS").write_text(
         "".join(f"{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}\n" for name in names),
         encoding="ascii", newline="\n",
