@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parent
 UPSTREAM = "https://github.com/v2fly/domain-list-community/releases/download"
 API = "https://api.github.com/repos/v2fly/domain-list-community/releases/latest"
 RELEASES = "https://github.com/Valltron/happ-routing-rules/releases/download"
-ORDER = ("block", "proxy", "direct")
+ORDER = ("block", "direct", "proxy")
+HAPP_GEOIP = "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat"
 TYPES = {"keyword": 0, "regexp": 1, "domain": 2, "full": 3}
 MAX_SOURCE = 16 * 1024 * 1024
 LOCAL_NAMES = {"localhost", "local", "lan"}
@@ -164,7 +165,16 @@ def manual_rules(lane):
                 kind, raw = "domain", kind
             if kind not in {"domain", "full"}:
                 raise ValueError("local lists accept domain: or full:")
-            yield normalize(kind, raw)
+            if lane == "direct" and kind == "domain" and raw == "ru":
+                yield kind, raw
+                yield "regexp", r"(?i)(^|\.)ru\.$"
+            else:
+                rule = normalize(kind, raw)
+                yield rule
+                if lane == "block":
+                    match, host = rule
+                    anchor = r"(^|\.)" if match == "domain" else "^"
+                    yield "regexp", "(?i)" + anchor + re.escape(host) + r"\.$"
         except ValueError as exc:
             raise ValueError(f"{path.name}:{index}: {exc}") from exc
 
@@ -234,7 +244,7 @@ def verify_routes(sites, ips):
         try:
             address = ipaddress.ip_address(target)
         except ValueError:
-            host = normalize("full", target)[1]
+            host = normalize("full", target)[1] + ("." if target.endswith(".") else "")
             matched = next(
                 (lane for lane in ORDER if any(site_matches(rule, host) for rule in sites[lane])),
                 None,
@@ -299,7 +309,8 @@ def build(config, lock, source_file, out, release, timestamp):
         "DomesticDNSType": "DoH",
         "DomesticDNSDomain": "https://77.88.8.8/dns-query",
         "DomesticDNSIP": "77.88.8.8",
-        "Geoipurl": f"{RELEASES}/{release}/geoip.dat",
+        # Happ rejected the compact custom GeoIP file; its profile uses literal CIDRs.
+        "Geoipurl": HAPP_GEOIP,
         "Geositeurl": f"{RELEASES}/{release}/geosite.dat",
         "LastUpdated": str(timestamp),
     }
@@ -307,8 +318,10 @@ def build(config, lock, source_file, out, release, timestamp):
     for lane in ORDER:
         group = f"valltron-{lane}"
         profile[f"{lane.title()}Sites"] = [f"geosite:{group}"] if sites[lane] else []
-        profile[f"{lane.title()}Ip"] = [f"geoip:{group}"] if ips[lane] else []
-        for items, key in ((profile[f"{lane.title()}Sites"], "domain"), (profile[f"{lane.title()}Ip"], "ip")):
+        profile[f"{lane.title()}Ip"] = [str(net) for net in ips[lane]]
+        # Also exercise the compact standalone GeoIP artifact in the Xray check.
+        xray_ip = [f"geoip:{group}"] if ips[lane] else []
+        for items, key in ((profile[f"{lane.title()}Sites"], "domain"), (xray_ip, "ip")):
             if items:
                 xray_rules.append({"type": "field", "outboundTag": lane, key: items})
         normalized = sorted(f"{kind}:{value}" for kind, value in sites[lane])
