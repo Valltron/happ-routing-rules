@@ -1,4 +1,5 @@
 # Local services and Russian public services and providers.
+domain:ru
 domain:localhost
 domain:local
 domain:lan
